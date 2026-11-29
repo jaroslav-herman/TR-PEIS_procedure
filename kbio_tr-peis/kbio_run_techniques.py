@@ -800,7 +800,7 @@ def create_frequency_list_low_freq_repeats(
 
     num_repeats = max(0, int(round(num_points * repeat_percentage / 100.0)))
     if num_repeats > 0:
-        weights = np.linspace(1.0, num_points, num_points)
+        weights = np.linspace(1.0, num_points/10, num_points)
         weights = weights / weights.sum()
         repeat_indices = np.random.choice(
             num_points, size=num_repeats, replace=False, p=weights
