@@ -185,13 +185,14 @@ and an output directory as arguments, so any file names work:
    those CSVs: per method, four datasets (error modes none / interp / repeated /
    both) with fit weights taken from the error columns, equivalent circuit
    R0-L0-p(R1,CPE1)-p(R2,CPE2), saved as `<name>_<method>_4errors.eisfit.json.gz`.
-   Requires the eisyFIT package (see `--eisyfit-path`).
+   Requires [eisyFIT](https://github.com/jaroslav-herman/eisyFIT) (see `--eisyfit-path`).
    ```powershell
    python processing_scripts/create_eisyfit_project.py "C:\data\output\interpolation" "my_measurement_PEIS"
    ```
 
 Scripts 1–2 need numpy, pandas, matplotlib and scipy; script 3 additionally needs
-the eisyFIT source checkout. Each script's docstring documents all options.
+the [eisyFIT](https://github.com/jaroslav-herman/eisyFIT) source checkout.
+Each script's docstring documents all options.
 
 ## License note
 
