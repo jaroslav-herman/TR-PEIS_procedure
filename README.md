@@ -29,6 +29,7 @@ The accompanying dataset is available at
 | --- | --- |
 | `TR-PEIS_procedure.ipynb` | Jupyter notebook that runs the full TR-PEIS experiment |
 | `kbio_tr-peis/` | `kbio-tr-peis` Python package (imported as `kbio`) used by the notebook |
+| `processing_scripts/` | Standalone post-processing pipeline for measured TR-PEIS data (see below) |
 | `EC-Lab Development Package.pdf` | Bio-Logic EcLib API documentation |
 
 ## Requirements
@@ -158,6 +159,39 @@ the stabilization/measurement cells are executed.
   on a freshly powered instrument).
 - Output files append by default; change the `output_file` base name or use
   `create_unique_filename()` for a new experiment.
+
+## Post-processing measured TR-PEIS data (`processing_scripts/`)
+
+Three standalone scripts process a measured `*_PEIS.txt` file (tab-delimited EC-Lab
+export) into fitted impedance spectra. Run them in order; all take the input file
+and an output directory as arguments, so any file names work:
+
+1. `analyze_original_data.py` — analyzes the original (non-interpolated) data:
+   current-evolution plots, per-frequency plots for the repeated frequencies, and
+   the time-resolved drift std of repeated frequencies (3-sigma filtered).
+   ```powershell
+   python processing_scripts/analyze_original_data.py "C:\data\my_measurement_PEIS.txt" "C:\data\output"
+   ```
+2. `interpolate_spectra_with_errors.py` — interpolates the data onto a common 0.1 s
+   time grid (linear and Savitzky-Golay "smooth" methods) and estimates a
+   per-point error for every spectrum: interpolation-noise error (leave-one-out
+   residual RMS) and long-term drift error from the repeated frequencies
+   (total = sqrt(drift^2 + interp^2)). Writes one
+   `<name>_<method>_reconstructed_spectra_with_errors.csv` per method.
+   ```powershell
+   python processing_scripts/interpolate_spectra_with_errors.py "C:\data\my_measurement_PEIS.txt" "C:\data\output\interpolation"
+   ```
+3. `create_eisyfit_project.py` — builds the eisyFIT project(s) ready to fit from
+   those CSVs: per method, four datasets (error modes none / interp / repeated /
+   both) with fit weights taken from the error columns, equivalent circuit
+   R0-L0-p(R1,CPE1)-p(R2,CPE2), saved as `<name>_<method>_4errors.eisfit.json.gz`.
+   Requires the eisyFIT package (see `--eisyfit-path`).
+   ```powershell
+   python processing_scripts/create_eisyfit_project.py "C:\data\output\interpolation" "my_measurement_PEIS"
+   ```
+
+Scripts 1–2 need numpy, pandas, matplotlib and scipy; script 3 additionally needs
+the eisyFIT source checkout. Each script's docstring documents all options.
 
 ## License note
 
