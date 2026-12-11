@@ -582,11 +582,11 @@ def create_frequency_list(
     The algorithm:
     1. Generates base frequencies in log space using the specified points per decade
     2. Shuffles the base list randomly
-    3. Selects frequencies to repeat, chosen to be evenly spaced across the entire
-       frequency range (in log space) for optimal coverage
-    4. Inserts each repeat at a position far from its original position to maximize
+    3. Selects frequencies to repeat at random, without replacement
+    4. Appends the repeated frequencies after the base frequencies to maximize
        time separation between measurements of the same frequency
-    5. Optionally inserts a checkpoint frequency at regular intervals throughout
+    5. Shuffles the repeated frequencies independently
+    6. Optionally inserts a checkpoint frequency at regular intervals throughout
        the sequence
 
     Parameters
@@ -598,7 +598,8 @@ def create_frequency_list(
     points_per_decade : int
         Number of frequency points per decade.
     repeat_percentage : float, optional
-        Percentage of base frequencies to repeat (0-100). These repeats are used
+        Percentage of base frequencies to repeat (0-100). The frequencies are
+        selected randomly without replacement and used
         to detect slow drift during the experiment. Default is 0.0 (no repeats).
     checkpoint_freq : float or None, optional
         Frequency in Hz to use as a checkpoint, inserted at regular intervals.
@@ -645,15 +646,18 @@ def create_frequency_list(
 
     Notes
     -----
-    The repeated frequencies are selected to be evenly distributed across the
-    frequency range (in log space) to ensure coverage across all decades. Each
-    repeat is inserted at a position that is maximally distant from its original
-    position in the shuffled list, typically near the opposite end of the list.
+    The repeated frequencies are selected randomly from the base frequency list
+    without replacement. They are shuffled independently and appended after the
+    shuffled base frequencies to maximize time separation from their first
+    measurements.
 
     Checkpoint frequencies are inserted at regular intervals starting from
     position `checkpoint_interval` (not at the beginning), which allows the
     first few measurements to establish a baseline before checkpoints begin.
     """
+    if not 0 <= repeat_percentage <= 100:
+        raise ValueError("repeat_percentage must be between 0 and 100")
+
     # Set random seed if provided
     if random_seed is not None:
         random.seed(random_seed)
@@ -667,13 +671,12 @@ def create_frequency_list(
     shuffled_freqs = base_freqs.copy()
     np.random.shuffle(shuffled_freqs)
 
-    # 3. Select frequencies to repeat (evenly spaced in log space for full coverage)
+    # 3. Select frequencies to repeat randomly, without replacement
     num_repeats = max(0, int(round(num_points * repeat_percentage / 100.0)))
     if num_repeats > 0:
-        # Use linspace to get evenly spaced indices in the SORTED array
-        # This ensures the repeated frequencies cover the entire range
-        repeat_indices = np.linspace(0, num_points - 1, num_repeats, dtype=int)
+        repeat_indices = np.random.choice(num_points, size=num_repeats, replace=False)
         freqs_to_repeat = base_freqs[repeat_indices]
+        np.random.shuffle(freqs_to_repeat)
     else:
         freqs_to_repeat = np.array([])
 
